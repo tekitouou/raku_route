@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 
 type Route = {
   id: number;
@@ -81,7 +81,7 @@ export default function Home() {
     );
   });
 
-  function handleSearch(event: FormEvent<HTMLFormElement>) {
+  function handleSearch(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const trimmedOrigin = origin.trim();
