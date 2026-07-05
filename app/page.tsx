@@ -11,32 +11,12 @@ type Route = {
   fareYen: number;
 };
 
-const routes: Route[] = [
-  {
-    id: 1,
-    title: "最速ルート",
-    durationMinutes: 42,
-    transfers: 2,
-    walkMinutes: 8,
-    fareYen: 430,
-  },
-  {
-    id: 2,
-    title: "楽そうルート",
-    durationMinutes: 49,
-    transfers: 0,
-    walkMinutes: 3,
-    fareYen: 520,
-  },
-  {
-    id: 3,
-    title: "安めルート",
-    durationMinutes: 55,
-    transfers: 1,
-    walkMinutes: 10,
-    fareYen: 390,
-  },
-];
+type RoutesResponse = {
+  origin?: string;
+  destination?: string;
+  routes?: Route[];
+  error?: string;
+};
 
 function calculateEaseScore(route: Route, fastestMinutes: number) {
   const delayMinutes = route.durationMinutes - fastestMinutes;
@@ -69,19 +49,24 @@ export default function Home() {
     origin: string;
     destination: string;
   } | null>(null);
+  const [routeCandidates, setRouteCandidates] = useState<Route[]>([]);
   const [errorMessage, setErrorMessage] = useState("");
+  const [isSearching, setIsSearching] = useState(false);
 
   const canSearch = origin.trim() !== "" && destination.trim() !== "";
-  const fastestMinutes = Math.min(...routes.map((route) => route.durationMinutes));
+  const fastestMinutes =
+    routeCandidates.length > 0
+      ? Math.min(...routeCandidates.map((route) => route.durationMinutes))
+      : 0;
 
-  const sortedRoutes = [...routes].sort((a, b) => {
+  const sortedRoutes = [...routeCandidates].sort((a, b) => {
     return (
       calculateEaseScore(b, fastestMinutes) -
       calculateEaseScore(a, fastestMinutes)
     );
   });
 
-  function handleSearch(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSearch(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const trimmedOrigin = origin.trim();
@@ -92,11 +77,44 @@ export default function Home() {
       return;
     }
 
+    setIsSearching(true);
     setErrorMessage("");
-    setSubmittedRoute({
-      origin: trimmedOrigin,
-      destination: trimmedDestination,
-    });
+
+    try {
+      const response = await fetch("/api/routes", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          origin: trimmedOrigin,
+          destination: trimmedDestination,
+        }),
+      });
+      const data = (await response.json()) as RoutesResponse;
+
+      if (!response.ok) {
+        throw new Error(data.error ?? "経路候補を取得できませんでした。");
+      }
+
+      setSubmittedRoute({
+        origin: data.origin ?? trimmedOrigin,
+        destination: data.destination ?? trimmedDestination,
+      });
+      
+      // APIレスポンスの候補を画面表示用のstateに保持する
+      setRouteCandidates(data.routes ?? []);
+    } catch (error) {
+      setSubmittedRoute(null);
+      setRouteCandidates([]);
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "経路候補を取得できませんでした。"
+      );
+    } finally {
+      setIsSearching(false);
+    }
   }
 
   return (
@@ -128,10 +146,10 @@ export default function Home() {
 
           <button
             className="mt-4 rounded bg-black px-5 py-3 text-white disabled:cursor-not-allowed disabled:bg-gray-300"
-            disabled={!canSearch}
+            disabled={!canSearch || isSearching}
             type="submit"
           >
-            検索する
+            {isSearching ? "検索中..." : "検索する"}
           </button>
 
           {errorMessage !== "" ? (
@@ -146,36 +164,38 @@ export default function Home() {
           ) : null}
         </form>
 
-        <section className="mt-8 space-y-4">
-          {sortedRoutes.map((route) => {
-            const score = calculateEaseScore(route, fastestMinutes);
+        {sortedRoutes.length > 0 ? (
+          <section className="mt-8 space-y-4">
+            {sortedRoutes.map((route) => {
+              const score = calculateEaseScore(route, fastestMinutes);
 
-            return (
-              <div key={route.id} className="rounded-xl bg-white p-6 shadow-sm">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h2 className="text-xl font-bold">{route.title}</h2>
-                    <p className="mt-2 text-gray-600">
-                      {getReason(route, fastestMinutes)}
-                    </p>
+              return (
+                <div key={route.id} className="rounded-xl bg-white p-6 shadow-sm">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h2 className="text-xl font-bold">{route.title}</h2>
+                      <p className="mt-2 text-gray-600">
+                        {getReason(route, fastestMinutes)}
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <div className="text-2xl font-bold">{score}点</div>
+                      <div className="text-sm text-gray-500">楽さスコア</div>
+                    </div>
                   </div>
 
-                  <div className="text-right">
-                    <div className="text-2xl font-bold">{score}点</div>
-                    <div className="text-sm text-gray-500">楽さスコア</div>
+                  <div className="mt-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+                    <div>所要時間：{route.durationMinutes}分</div>
+                    <div>乗換：{route.transfers}回</div>
+                    <div>徒歩：{route.walkMinutes}分</div>
+                    <div>運賃：{route.fareYen}円</div>
                   </div>
                 </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-                  <div>所要時間：{route.durationMinutes}分</div>
-                  <div>乗換：{route.transfers}回</div>
-                  <div>徒歩：{route.walkMinutes}分</div>
-                  <div>運賃：{route.fareYen}円</div>
-                </div>
-              </div>
-            );
-          })}
-        </section>
+              );
+            })}
+          </section>
+        ) : null}
 
         <p className="mt-8 text-xs text-gray-500">
           本サービスは非公式の補助ツールです。実際の移動では交通事業者の公式情報を確認してください。
