@@ -1,3 +1,7 @@
+"use client";
+
+import { type FormEvent, useState } from "react";
+
 type Route = {
   id: number;
   title: string;
@@ -37,6 +41,7 @@ const routes: Route[] = [
 function calculateEaseScore(route: Route, fastestMinutes: number) {
   const delayMinutes = route.durationMinutes - fastestMinutes;
 
+  // 乗換・徒歩時間・最速との差分を減点して、楽さを100点満点で評価する
   return Math.max(
     0,
     100 - route.transfers * 20 - route.walkMinutes * 2 - delayMinutes
@@ -58,6 +63,15 @@ function getReason(route: Route, fastestMinutes: number) {
 }
 
 export default function Home() {
+  const [origin, setOrigin] = useState("");
+  const [destination, setDestination] = useState("");
+  const [submittedRoute, setSubmittedRoute] = useState<{
+    origin: string;
+    destination: string;
+  } | null>(null);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const canSearch = origin.trim() !== "" && destination.trim() !== "";
   const fastestMinutes = Math.min(...routes.map((route) => route.durationMinutes));
 
   const sortedRoutes = [...routes].sort((a, b) => {
@@ -67,6 +81,24 @@ export default function Home() {
     );
   });
 
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const trimmedOrigin = origin.trim();
+    const trimmedDestination = destination.trim();
+
+    if (trimmedOrigin === "" || trimmedDestination === "") {
+      setErrorMessage("出発地と目的地を入力してください。");
+      return;
+    }
+
+    setErrorMessage("");
+    setSubmittedRoute({
+      origin: trimmedOrigin,
+      destination: trimmedDestination,
+    });
+  }
+
   return (
     <main className="min-h-screen bg-gray-50 p-8">
       <div className="mx-auto max-w-3xl">
@@ -75,16 +107,44 @@ export default function Home() {
           最速じゃなくて、楽そうなルートを探すアプリ。
         </p>
 
-        <section className="mt-8 rounded-xl bg-white p-6 shadow-sm">
+        <form
+          className="mt-8 rounded-xl bg-white p-6 shadow-sm"
+          onSubmit={handleSearch}
+        >
           <div className="grid gap-4 md:grid-cols-2">
-            <input className="rounded border p-3" placeholder="出発地" />
-            <input className="rounded border p-3" placeholder="目的地" />
+            <input
+              className="rounded border p-3"
+              onChange={(event) => setOrigin(event.target.value)}
+              placeholder="出発地"
+              value={origin}
+            />
+            <input
+              className="rounded border p-3"
+              onChange={(event) => setDestination(event.target.value)}
+              placeholder="目的地"
+              value={destination}
+            />
           </div>
 
-          <button className="mt-4 rounded bg-black px-5 py-3 text-white">
+          <button
+            className="mt-4 rounded bg-black px-5 py-3 text-white disabled:cursor-not-allowed disabled:bg-gray-300"
+            disabled={!canSearch}
+            type="submit"
+          >
             検索する
           </button>
-        </section>
+
+          {errorMessage !== "" ? (
+            <p className="mt-3 text-sm text-red-600">{errorMessage}</p>
+          ) : null}
+
+          {submittedRoute ? (
+            <p className="mt-3 text-sm text-gray-600">
+              {submittedRoute.origin} から {submittedRoute.destination}
+              までの候補を表示しています。
+            </p>
+          ) : null}
+        </form>
 
         <section className="mt-8 space-y-4">
           {sortedRoutes.map((route) => {
