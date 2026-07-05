@@ -1,65 +1,126 @@
-import Image from "next/image";
+type Route = {
+  id: number;
+  title: string;
+  durationMinutes: number;
+  transfers: number;
+  walkMinutes: number;
+  fareYen: number;
+};
+
+const routes: Route[] = [
+  {
+    id: 1,
+    title: "最速ルート",
+    durationMinutes: 42,
+    transfers: 2,
+    walkMinutes: 8,
+    fareYen: 430,
+  },
+  {
+    id: 2,
+    title: "楽そうルート",
+    durationMinutes: 49,
+    transfers: 0,
+    walkMinutes: 3,
+    fareYen: 520,
+  },
+  {
+    id: 3,
+    title: "安めルート",
+    durationMinutes: 55,
+    transfers: 1,
+    walkMinutes: 10,
+    fareYen: 390,
+  },
+];
+
+function calculateEaseScore(route: Route, fastestMinutes: number) {
+  const delayMinutes = route.durationMinutes - fastestMinutes;
+
+  return Math.max(
+    0,
+    100 - route.transfers * 20 - route.walkMinutes * 2 - delayMinutes
+  );
+}
+
+function getReason(route: Route, fastestMinutes: number) {
+  const delayMinutes = route.durationMinutes - fastestMinutes;
+
+  if (route.transfers === 0) {
+    return `${delayMinutes}分遅いですが、乗換なしで楽そうです。`;
+  }
+
+  if (route.walkMinutes <= 5) {
+    return "徒歩が短めなので、疲れにくそうです。";
+  }
+
+  return "所要時間・乗換・徒歩時間のバランスで評価しています。";
+}
 
 export default function Home() {
+  const fastestMinutes = Math.min(...routes.map((route) => route.durationMinutes));
+
+  const sortedRoutes = [...routes].sort((a, b) => {
+    return (
+      calculateEaseScore(b, fastestMinutes) -
+      calculateEaseScore(a, fastestMinutes)
+    );
+  });
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="min-h-screen bg-gray-50 p-8">
+      <div className="mx-auto max-w-3xl">
+        <h1 className="text-3xl font-bold">楽ルート</h1>
+        <p className="mt-3 text-gray-600">
+          最速じゃなくて、楽そうなルートを探すアプリ。
+        </p>
+
+        <section className="mt-8 rounded-xl bg-white p-6 shadow-sm">
+          <div className="grid gap-4 md:grid-cols-2">
+            <input className="rounded border p-3" placeholder="出発地" />
+            <input className="rounded border p-3" placeholder="目的地" />
+          </div>
+
+          <button className="mt-4 rounded bg-black px-5 py-3 text-white">
+            検索する
+          </button>
+        </section>
+
+        <section className="mt-8 space-y-4">
+          {sortedRoutes.map((route) => {
+            const score = calculateEaseScore(route, fastestMinutes);
+
+            return (
+              <div key={route.id} className="rounded-xl bg-white p-6 shadow-sm">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl font-bold">{route.title}</h2>
+                    <p className="mt-2 text-gray-600">
+                      {getReason(route, fastestMinutes)}
+                    </p>
+                  </div>
+
+                  <div className="text-right">
+                    <div className="text-2xl font-bold">{score}点</div>
+                    <div className="text-sm text-gray-500">楽さスコア</div>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+                  <div>所要時間：{route.durationMinutes}分</div>
+                  <div>乗換：{route.transfers}回</div>
+                  <div>徒歩：{route.walkMinutes}分</div>
+                  <div>運賃：{route.fareYen}円</div>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+
+        <p className="mt-8 text-xs text-gray-500">
+          本サービスは非公式の補助ツールです。実際の移動では交通事業者の公式情報を確認してください。
+        </p>
+      </div>
+    </main>
   );
 }
