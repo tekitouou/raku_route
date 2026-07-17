@@ -8,7 +8,7 @@ type Route = {
   durationMinutes: number;
   transfers: number;
   walkMinutes: number;
-  fareYen: number;
+  fareYen: number | null;
 };
 
 type RoutesResponse = {
@@ -189,7 +189,10 @@ export default function Home() {
                     <div>所要時間：{route.durationMinutes}分</div>
                     <div>乗換：{route.transfers}回</div>
                     <div>徒歩：{route.walkMinutes}分</div>
-                    <div>運賃：{route.fareYen}円</div>
+                    <div>
+                      運賃：
+                      {route.fareYen === null ? "不明" : `${route.fareYen}円`}
+                    </div>
                   </div>
                 </div>
               );

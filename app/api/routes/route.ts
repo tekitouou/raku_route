@@ -8,7 +8,7 @@ type RouteCandidate = {
   durationMinutes: number;
   transfers: number;
   walkMinutes: number;
-  fareYen: number;
+  fareYen: number | null;
 };
 
 type StationEndpoint = {
@@ -28,6 +28,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function toFiniteNumber(value: unknown, fallback = 0) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function toOptionalFiniteNumber(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 async function resolveStationEndpoint(query: string): Promise<StationEndpoint> {
@@ -64,7 +68,8 @@ function toRouteCandidate(option: unknown, index: number): RouteCandidate {
   const optionRecord = isRecord(option) ? option : {};
   const metrics = isRecord(optionRecord.metrics) ? optionRecord.metrics : {};
   const fare = isRecord(metrics.fare) ? metrics.fare : {};
-  const fareYen = toFiniteNumber(fare.ic, toFiniteNumber(fare.ticket));
+  const fareYen =
+    toOptionalFiniteNumber(fare.ic) ?? toOptionalFiniteNumber(fare.ticket);
 
   return {
     id: index + 1,
