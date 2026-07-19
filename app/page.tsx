@@ -118,7 +118,7 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 p-8">
+    <main className="min-h-screen bg-gray-50 p-8 text-gray-900">
       <div className="mx-auto max-w-3xl">
         <h1 className="text-3xl font-bold">楽ルート</h1>
         <p className="mt-3 text-gray-600">
@@ -131,13 +131,13 @@ export default function Home() {
         >
           <div className="grid gap-4 md:grid-cols-2">
             <input
-              className="rounded border p-3"
+              className="rounded border p-3 text-gray-900 placeholder:text-gray-400"
               onChange={(event) => setOrigin(event.target.value)}
               placeholder="出発地"
               value={origin}
             />
             <input
-              className="rounded border p-3"
+              className="rounded border p-3 text-gray-900 placeholder:text-gray-400"
               onChange={(event) => setDestination(event.target.value)}
               placeholder="目的地"
               value={destination}
