@@ -16,6 +16,11 @@ type StationEndpoint = {
   endpoint: string;
 };
 
+type StationPlace = {
+  name?: unknown;
+  endpoint: string;
+};
+
 class RouteApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -34,6 +39,18 @@ function toOptionalFiniteNumber(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+function isStationPlace(value: unknown): value is StationPlace {
+  return (
+    isRecord(value) &&
+    value.kind === "station" &&
+    typeof value.endpoint === "string"
+  );
+}
+
+function isGeoEndpoint(endpoint: string) {
+  return endpoint.startsWith("geo:");
+}
+
 async function resolveStationEndpoint(query: string): Promise<StationEndpoint> {
   const params = new URLSearchParams({
     q: query,
@@ -50,11 +67,14 @@ async function resolveStationEndpoint(query: string): Promise<StationEndpoint> {
 
   const data: unknown = await response.json();
   const places = isRecord(data) && Array.isArray(data.places) ? data.places : [];
-  const station = places.find((place) => {
-    return isRecord(place) && place.kind === "station";
-  });
+  const stationPlaces = places.filter(isStationPlace);
 
-  if (!isRecord(station) || typeof station.endpoint !== "string") {
+  // places/suggest は駅名に対して geo: 候補を先に返すことがあるため、駅IDを優先する
+  const station =
+    stationPlaces.find((place) => !isGeoEndpoint(place.endpoint)) ??
+    stationPlaces[0];
+
+  if (station === undefined) {
     throw new RouteApiError(`${query} に一致する駅が見つかりませんでした。`, 404);
   }
 
