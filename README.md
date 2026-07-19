@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 楽ルート
 
-## Getting Started
+Xで無料で使える交通APIを見かけたので、Next.jsの練習も兼ねて簡単な経路検索サイトを作ってみました。
 
-First, run the development server:
+最速ルートだけではなく、乗換回数・徒歩時間・所要時間のバランスから「楽そうなルート」を表示します。
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## 公開URL
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+https://raku-route.vercel.app
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## できること
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- 出発地・目的地を入力して経路候補を検索
+- 所要時間・乗換回数・徒歩時間・運賃を表示
+- 楽さスコアで経路候補を並び替え
+- 運賃が取得できない場合は「不明」と表示
 
-## Learn More
+## 使用技術
 
-To learn more about Next.js, take a look at the following resources:
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- Vercel
+- Transit API
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## メモ
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+駅名はそのまま経路検索に使えないため、`places/suggest` で経路検索用の endpoint に変換してから、`guidance/plan` で経路候補を取得しています。
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`geo:` 形式の候補が返る場合があるため、駅ID形式の endpoint がある場合はそちらを優先して使っています。
