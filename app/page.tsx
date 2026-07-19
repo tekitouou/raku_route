@@ -2,6 +2,7 @@
 
 import { type SubmitEvent, useState } from "react";
 
+// APIから受け取った経路候補を、画面表示に必要な項目だけへ絞った型
 type Route = {
   id: number;
   title: string;
@@ -101,8 +102,6 @@ export default function Home() {
         origin: data.origin ?? trimmedOrigin,
         destination: data.destination ?? trimmedDestination,
       });
-      
-      // APIレスポンスの候補を画面表示用のstateに保持する
       setRouteCandidates(data.routes ?? []);
     } catch (error) {
       setSubmittedRoute(null);

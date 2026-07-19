@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 const TRANSIT_API_BASE_URL = "https://api.transit.ls8h.com";
 
+// guidance/plan の option を、画面表示に必要な項目だけへ整形した型
 type RouteCandidate = {
   id: number;
   title: string;
@@ -69,7 +70,7 @@ async function resolveStationEndpoint(query: string): Promise<StationEndpoint> {
   const places = isRecord(data) && Array.isArray(data.places) ? data.places : [];
   const stationPlaces = places.filter(isStationPlace);
 
-  // places/suggest は駅名に対して geo: 候補を先に返すことがあるため、駅IDを優先する
+  // places/suggest は geo: 候補を先に返すことがあるため、駅IDを優先し、ない場合だけ geo: を使う
   const station =
     stationPlaces.find((place) => !isGeoEndpoint(place.endpoint)) ??
     stationPlaces[0];
